@@ -27,6 +27,13 @@ class MailNestConfigTests(unittest.TestCase):
         self.assertEqual(project_field["type"], "str")
         mailbox_type_field = next(item for item in EDITABLE_FIELDS if item["key"] == "MAIL_NEST_MAILBOX_TYPE")
         self.assertEqual(mailbox_type_field["type"], "str")
+        self.assertEqual(
+            mailbox_type_field["options"],
+            [
+                {"value": "temporary", "label": "临时邮箱 (temporary)"},
+                {"value": "exclusive", "label": "独占邮箱 (exclusive)"},
+            ],
+        )
 
 
 if __name__ == "__main__":

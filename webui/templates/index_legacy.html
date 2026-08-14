@@ -2825,6 +2825,14 @@ function renderConfigField(f) {
     html += `<input type="number" step="0.1" data-key="${attrEsc(f.key)}" value="${attrEsc(fv == null ? '' : fv)}">`;
   } else if (f.type === 'list_str_multiline') {
     html += `<textarea data-key="${attrEsc(f.key)}" placeholder="每行一条，可留空">${attrEsc((fv||[]).join('\n'))}</textarea>`;
+  } else if (Array.isArray(f.options) && f.options.length) {
+    const cur = isPlaceholderEmpty(fv) ? '' : String(fv);
+    const options = f.options.map(opt => {
+      const value = typeof opt === 'string' ? opt : opt.value;
+      const label = typeof opt === 'string' ? opt : (opt.label || opt.value);
+      return `<option value="${attrEsc(value)}"${String(value) === cur ? ' selected' : ''}>${esc(label)}</option>`;
+    }).join('');
+    html += `<select data-key="${attrEsc(f.key)}">${options}</select>`;
   } else {
     // 空字符串/占位符 '-' 都显示为空输入框，避免误保存成真实值
     const shown = isPlaceholderEmpty(fv) ? '' : fv;

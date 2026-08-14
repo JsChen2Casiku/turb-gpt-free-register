@@ -400,6 +400,10 @@ EDITABLE_FIELDS = [
     {
         "key": "MAIL_NEST_MAILBOX_TYPE", "file": "email.py", "type": "str", "group": "邮箱 / OTP",
         "label": "MailNest 邮箱类型", "help": "temporary=临时邮箱；exclusive=独占邮箱。默认 temporary",
+        "options": [
+            {"value": "temporary", "label": "临时邮箱 (temporary)"},
+            {"value": "exclusive", "label": "独占邮箱 (exclusive)"},
+        ],
     },
     {
         "key": "CLOUDMAIL_API_BASE", "file": "email.py", "type": "str", "group": "邮箱 / OTP",
