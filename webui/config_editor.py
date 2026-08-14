@@ -398,6 +398,10 @@ EDITABLE_FIELDS = [
         "label": "MailNest 项目代码", "help": "项目代码 默认 chatgpt001 获取页面 mailnest.top/buy-email",
     },
     {
+        "key": "MAIL_NEST_MAILBOX_TYPE", "file": "email.py", "type": "str", "group": "邮箱 / OTP",
+        "label": "MailNest 邮箱类型", "help": "temporary=临时邮箱；exclusive=独占邮箱。默认 temporary",
+    },
+    {
         "key": "CLOUDMAIL_API_BASE", "file": "email.py", "type": "str", "group": "邮箱 / OTP",
         "label": "CloudMail API 地址", "help": "Cloud Mail Worker/API 地址，例如 https://mail.example.com",
     },

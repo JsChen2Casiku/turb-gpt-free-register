@@ -2184,12 +2184,18 @@ def create_app(auth_code: str | None = None) -> Flask:
         if "mailnest" in sources:
             api_key = str(getattr(_email_cfg, "MAIL_NEST_API_KEY", "") or "").strip()
             project_code = str(getattr(_email_cfg, "MAIL_NEST_PROJECT_CODE", "") or "").strip()
+            mailbox_type = str(getattr(_email_cfg, "MAIL_NEST_MAILBOX_TYPE", "temporary") or "temporary").strip().lower()
             if not api_key:
                 return jsonify({
                     "ok": False,
                     "error": "已选择 mailnest 邮箱来源，请填写 MailNest API Key（配置 → 邮箱 / OTP）。",
                 }), 400
-            if not project_code:
+            if mailbox_type not in ("temporary", "exclusive"):
+                return jsonify({
+                    "ok": False,
+                    "error": "MailNest 邮箱类型非法，请填写 temporary 或 exclusive（配置 → 邮箱 / OTP）。",
+                }), 400
+            if mailbox_type == "temporary" and not project_code:
                 return jsonify({
                     "ok": False,
                     "error": "已选择 mailnest 邮箱来源，请填写 MailNest 项目代码（配置 → 邮箱 / OTP）。",

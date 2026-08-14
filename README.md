@@ -55,7 +55,7 @@ ChatGPT / OpenAI 账号自动注册与 Codex OAuth 授权工具。当前项目�
 EMAIL_SOURCE = "outlook,generic_api"
 ```
 
-- MailNest-迈巢：Outlook 临时邮箱
+- MailNest-迈巢：Outlook 临时邮箱 / 独占邮箱
 
 ### Codex OAuth
 
@@ -234,12 +234,14 @@ QQ_IMAP_PASSWORD = "QQ邮箱IMAP授权码"
 
 Cloudflare Email Routing 需要把域名邮件转发到 QQ 邮箱。此模式不调用 Worker 创建接口，仅本地生成地址并通过 QQ IMAP 取件。
 
-#### MailNest-迈巢 Outlook 临时邮箱
+#### MailNest-迈巢 Outlook 临时邮箱 / 独占邮箱
 
-可直接在 Web-UI 中配置 API Key 与项目代码`MAIL_NEST_PROJECT_CODE`，也可以在配置文件中配置。
+可直接在 Web-UI 中配置 API Key、邮箱类型与项目代码`MAIL_NEST_PROJECT_CODE`，也可以在配置文件中配置。
 
 - `api-key`获取页面：https://mailnest.top/account
-- 项目代码获取页面：https://mailnest.top/buy-email。默认为`chatgpt001`，可以直接使用
+- `MAIL_NEST_MAILBOX_TYPE=temporary`：临时邮箱，默认模式；会使用项目代码购买，项目代码默认为`chatgpt001`
+- `MAIL_NEST_MAILBOX_TYPE=exclusive`：独占邮箱；会调用独占邮箱购买接口，不需要项目代码
+- 项目代码获取页面：https://mailnest.top/buy-email。临时邮箱模式需要填写，默认为`chatgpt001`，可以直接使用
 
 ---
 

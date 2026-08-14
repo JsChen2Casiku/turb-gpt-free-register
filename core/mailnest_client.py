@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""MailNest/迈巢临时邮箱客户端。"""
+"""MailNest/迈巢邮箱客户端。"""
 from __future__ import annotations
 
 import logging
@@ -26,6 +26,7 @@ class MailNestClientError(RuntimeError):
 class MailNestAccount:
     email: str
     project_code: str = ""
+    mailbox_type: str = "temporary"
 
 
 _CONTEXT_CACHE: dict[str, MailNestAccount] = {}
@@ -47,6 +48,13 @@ def _project_code() -> str:
     if not project_code:
         raise MailNestClientError("MailNest 项目代码未配置，请填写 MailNest 项目代码（默认 chatgpt001）。")
     return project_code
+
+
+def _mailbox_type() -> str:
+    mailbox_type = str(getattr(_email_cfg, "MAIL_NEST_MAILBOX_TYPE", "temporary") or "temporary").strip().lower()
+    if mailbox_type not in ("temporary", "exclusive"):
+        raise MailNestClientError("MailNest 邮箱类型非法，请填写 temporary 或 exclusive。")
+    return mailbox_type
 
 
 def _request(method: str, path: str, *, params: dict | None = None, json: dict | None = None):
@@ -77,21 +85,32 @@ def _request(method: str, path: str, *, params: dict | None = None, json: dict |
 
 
 def pick_account() -> MailNestAccount:
-    """购买/领取一个 MailNest 临时邮箱并缓存上下文。"""
-    project_code = _project_code()
+    """购买/领取一个 MailNest 邮箱并缓存上下文。"""
+    mailbox_type = _mailbox_type()
+    project_code = ""
+    path = "/api/v1/email/exclusive/buy"
+    payload = {"count": 1}
+    if mailbox_type == "temporary":
+        project_code = _project_code()
+        path = "/api/v1/email/temporary/buy"
+        payload = {"project_code": project_code, "count": 1}
+
     data = _request(
         "POST",
-        "/api/v1/email/temporary/buy",
-        json={"project_code": project_code, "count": 1},
+        path,
+        json=payload,
     )
     if not isinstance(data, list) or not data:
         raise MailNestClientError("MailNest 购买邮箱响应缺少 data[0]")
     email = str((data[0] or {}).get("email") or "").strip()
     if not email or "@" not in email:
         raise MailNestClientError("MailNest 购买邮箱响应缺少有效 email")
-    account = MailNestAccount(email=email, project_code=project_code)
+    account = MailNestAccount(email=email, project_code=project_code, mailbox_type=mailbox_type)
     _CONTEXT_CACHE[_cache_key(email)] = account
-    logger.info("[MailNest] 已获取临时邮箱: %s project_code=%s", email, project_code)
+    if mailbox_type == "temporary":
+        logger.info("[MailNest] 已获取临时邮箱: %s project_code=%s", email, project_code)
+    else:
+        logger.info("[MailNest] 已获取独占邮箱: %s", email)
     return account
 
 
@@ -106,7 +125,7 @@ def get_account_context(email: str) -> MailNestAccount | None:
 
 def release_account(email: str, status: str = "available", note: str | None = None) -> None:
     _CONTEXT_CACHE.pop(_cache_key(email), None)
-    logger.info("[MailNest] 已释放临时邮箱: %s（status=%s, note=%s）", email, status, note or "")
+    logger.info("[MailNest] 已释放邮箱: %s（status=%s, note=%s）", email, status, note or "")
 
 
 def _get_mails(email: str):

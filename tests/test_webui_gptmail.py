@@ -56,6 +56,8 @@ class GPTMailWebUiTests(unittest.TestCase):
             email_config, "EMAIL_SOURCE", "mailnest"
         ), patch.object(email_config, "MAIL_NEST_API_KEY", "", create=True), patch.object(
             email_config, "MAIL_NEST_PROJECT_CODE", "chatgpt001", create=True
+        ), patch.object(
+            email_config, "MAIL_NEST_MAILBOX_TYPE", "temporary", create=True
         ):
             response = self.client.post("/api/jobs", json={"count": 1, "workers": 1})
 
@@ -71,6 +73,8 @@ class GPTMailWebUiTests(unittest.TestCase):
             email_config, "EMAIL_SOURCE", "mailnest"
         ), patch.object(email_config, "MAIL_NEST_API_KEY", "key-123", create=True), patch.object(
             email_config, "MAIL_NEST_PROJECT_CODE", "chatgpt001", create=True
+        ), patch.object(
+            email_config, "MAIL_NEST_MAILBOX_TYPE", "temporary", create=True
         ):
             response = self.client.post("/api/jobs", json={"count": 1, "workers": 1})
 
@@ -78,6 +82,53 @@ class GPTMailWebUiTests(unittest.TestCase):
         self.assertEqual(response.get_json()["warning"], "")
         outlook_pool_summary.assert_not_called()
         submit_registration.assert_called_once_with(count=1, workers=1)
+
+    @patch("webui.app.svc.submit_registration")
+    def test_jobs_rejects_mailnest_temporary_without_project_code(self, submit_registration):
+        submit_registration.return_value = []
+        with patch.object(email_config, "USE_EMAIL_SERVICE", True), patch.object(
+            email_config, "EMAIL_SOURCE", "mailnest"
+        ), patch.object(email_config, "MAIL_NEST_API_KEY", "key-123", create=True), patch.object(
+            email_config, "MAIL_NEST_PROJECT_CODE", "", create=True
+        ), patch.object(
+            email_config, "MAIL_NEST_MAILBOX_TYPE", "temporary", create=True
+        ):
+            response = self.client.post("/api/jobs", json={"count": 1, "workers": 1})
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("MailNest 项目代码", response.get_json()["error"])
+        submit_registration.assert_not_called()
+
+    @patch("webui.app.svc.submit_registration", return_value=[{"id": 1}])
+    def test_jobs_allows_mailnest_exclusive_without_project_code(self, submit_registration):
+        with patch.object(email_config, "USE_EMAIL_SERVICE", True), patch.object(
+            email_config, "EMAIL_SOURCE", "mailnest"
+        ), patch.object(email_config, "MAIL_NEST_API_KEY", "key-123", create=True), patch.object(
+            email_config, "MAIL_NEST_PROJECT_CODE", "", create=True
+        ), patch.object(
+            email_config, "MAIL_NEST_MAILBOX_TYPE", "exclusive", create=True
+        ):
+            response = self.client.post("/api/jobs", json={"count": 1, "workers": 1})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.get_json()["warning"], "")
+        submit_registration.assert_called_once_with(count=1, workers=1)
+
+    @patch("webui.app.svc.submit_registration")
+    def test_jobs_rejects_invalid_mailnest_mailbox_type(self, submit_registration):
+        submit_registration.return_value = []
+        with patch.object(email_config, "USE_EMAIL_SERVICE", True), patch.object(
+            email_config, "EMAIL_SOURCE", "mailnest"
+        ), patch.object(email_config, "MAIL_NEST_API_KEY", "key-123", create=True), patch.object(
+            email_config, "MAIL_NEST_PROJECT_CODE", "chatgpt001", create=True
+        ), patch.object(
+            email_config, "MAIL_NEST_MAILBOX_TYPE", "invalid", create=True
+        ):
+            response = self.client.post("/api/jobs", json={"count": 1, "workers": 1})
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("MailNest 邮箱类型非法", response.get_json()["error"])
+        submit_registration.assert_not_called()
 
     @patch("webui.app.svc.submit_registration")
     def test_jobs_allows_cloudmail_without_manual_domains(self, submit_registration):
